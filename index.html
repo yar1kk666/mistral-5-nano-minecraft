@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101820" />
+    <title>Aether Voxels</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <canvas id="game" aria-label="Игровое поле"></canvas>
+
+    <div id="hud" class="hidden" aria-live="polite">
+      <div id="crosshair" aria-hidden="true"></div>
+      <div id="stats">
+        <span id="fps">-- FPS</span>
+        <span id="coordinates">0, 0, 0</span>
+      </div>
+      <div id="selected-block">Трава</div>
+      <div id="hotbar" aria-label="Быстрый доступ"></div>
+      <div id="toast" class="hidden"></div>
+    </div>
+
+    <section id="start-screen" class="overlay">
+      <div class="panel hero">
+        <p class="eyebrow">Оригинальная voxel-песочница</p>
+        <h1>AETHER<br />VOXELS</h1>
+        <p class="lead">Исследуй procedural-мир, строй и меняй блоки в реальном времени.</p>
+        <button id="play-button" class="primary" type="button">Играть</button>
+        <div class="controls-grid">
+          <div><kbd>WASD</kbd><span>Движение</span></div>
+          <div><kbd>Мышь</kbd><span>Обзор</span></div>
+          <div><kbd>ЛКМ</kbd><span>Разрушить</span></div>
+          <div><kbd>ПКМ</kbd><span>Поставить</span></div>
+          <div><kbd>Space</kbd><span>Прыгнуть</span></div>
+          <div><kbd>1–9</kbd><span>Выбрать блок</span></div>
+        </div>
+        <p class="hint">Мир сохраняется автоматически в этом браузере.</p>
+      </div>
+    </section>
+
+    <section id="pause-screen" class="overlay hidden">
+      <div class="panel">
+        <p class="eyebrow">Пауза</p>
+        <h2>Продолжить?</h2>
+        <button id="resume-button" class="primary" type="button">Продолжить</button>
+        <div class="button-row">
+          <button id="save-button" type="button">Сохранить</button>
+          <button id="reset-button" class="danger" type="button">Новый мир</button>
+        </div>
+        <p class="hint">Esc освобождает курсор.</p>
+      </div>
+    </section>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
