@@ -14,7 +14,8 @@ export class Chunk {
         this.dirty = true; // требует перебора меша
         this.loaded = false;
         this.populated = false; // structures, trees etc
-        this.modified = false; // изменён игроком
+        this.modified = false; // есть несохранённые изменения
+        this.edited = false; // отличается от сгенерированного, нельзя выгружать
         this.lastAccess = Date.now();
     }
 
@@ -36,6 +37,7 @@ export class Chunk {
         this.blocks[idx] = blockId;
         this.dirty = true;
         this.modified = true;
+        this.edited = true;
         this.updateHeightMap(x, z);
         return true;
     }

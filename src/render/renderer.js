@@ -98,7 +98,7 @@ export class Renderer {
     initSkybox() {
         const gl = this.gl;
         // Большой куб вокруг камеры
-        const size = 1000;
+        const size = 50; // небо центрировано на камере и должно быть ближе far
         const vertices = new Float32Array([
             // Передняя грань
             -size, -size, size,  size, -size, size,  size, size, size,  -size, size, size,
@@ -154,13 +154,7 @@ export class Renderer {
         const key = `${chunk.cx},${chunk.cz}`;
         
         // Удаление старого меша
-        const existing = this.chunkMeshes.get(key);
-        if (existing) {
-            gl.deleteVertexArray(existing.vao);
-            gl.deleteBuffer(existing.vbo);
-            gl.deleteBuffer(existing.ibo);
-            this.chunkMeshes.delete(key);
-        }
+        this.removeChunkMesh(chunk.cx, chunk.cz);
         
         if (chunk.isEmpty()) return;
         
@@ -307,13 +301,17 @@ export class Renderer {
             this.camera.position[2] + forward[2],
         ];
         const view = this.lookAt(this.camera.position, center, [0, 1, 0]);
-        const viewProj = this.multiply(projection, view);
+        // Матрицы хранятся по столбцам, поэтому multiply(view, projection) = P * V
+        const viewProj = this.multiply(view, projection);
+        const skyView = new Float32Array(view);
+        skyView[12] = skyView[13] = skyView[14] = 0;
+        const skyViewProj = this.multiply(skyView, projection);
         
         // Отрисовка неба
         gl.depthMask(false);
         gl.disable(gl.CULL_FACE);
         gl.useProgram(this.skyProgram);
-        gl.uniformMatrix4fv(gl.getUniformLocation(this.skyProgram, 'uViewProj'), false, viewProj);
+        gl.uniformMatrix4fv(gl.getUniformLocation(this.skyProgram, 'uViewProj'), false, skyViewProj);
         gl.uniform1f(gl.getUniformLocation(this.skyProgram, 'uTime'), performance.now());
         
         const dayLight = this.world.isDayTime() ? 1.0 : 0.1;
@@ -334,12 +332,13 @@ export class Renderer {
         // Отрисовка чанков
         gl.useProgram(this.blockProgram);
         gl.uniformMatrix4fv(gl.getUniformLocation(this.blockProgram, 'uViewProj'), false, viewProj);
-        gl.uniformMatrix4fv(gl.getUniformLocation(this.blockProgram, 'uModel'), false, new Float32Array([
+        const modelLocation = gl.getUniformLocation(this.blockProgram, 'uModel');
+        const model = new Float32Array([
             1, 0, 0, 0,
             0, 1, 0, 0,
             0, 0, 1, 0,
             0, 0, 0, 1,
-        ]));
+        ]);
         gl.uniform1f(gl.getUniformLocation(this.blockProgram, 'uTime'), performance.now());
         
         // Текстура
@@ -359,6 +358,9 @@ export class Renderer {
         gl.bindVertexArray(null);
         for (const [key, mesh] of this.chunkMeshes) {
             // Frustum culling можно добавить позже
+            model[12] = mesh.cx * CHUNK_SIZE;
+            model[14] = mesh.cz * CHUNK_SIZE;
+            gl.uniformMatrix4fv(modelLocation, false, model);
             gl.bindVertexArray(mesh.vao);
             gl.drawElements(gl.TRIANGLES, mesh.indexCount, gl.UNSIGNED_INT, 0);
         }

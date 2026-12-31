@@ -53,6 +53,9 @@ const FACE_DEFINITIONS = [
     },
 ];
 
+// Затенение граней в том же порядке, чтобы были видны рёбра блоков
+const FACE_SHADE = [0.5, 1.0, 0.8, 0.8, 0.65, 0.65];
+
 // Индексы для двух треугольников на грань
 const FACE_INDICES = [0, 1, 2, 0, 2, 3];
 
@@ -113,26 +116,29 @@ export function buildChunkMesh(chunk, world, atlas) {
                     // - текущий блок непрозрачный И сосед прозрачный
                     // - или текущий блок прозрачный И сосед другой
                     const shouldRender = isTransp
-                        ? neighborBlock !== blockId && neighborBlock !== BLOCKS.AIR
+                        ? neighborBlock !== blockId && (neighborBlock === BLOCKS.AIR || isTransparent(neighborBlock))
                         : !isSolid(neighborBlock) || isTransparent(neighborBlock);
 
                     if (!shouldRender) continue;
                     if (neighborBlock === blockId && isTransp) continue;
 
                     // UV координаты
-                    const [u0, v0, u1, v1] = getBlockUV(atlas, blockId);
-                    const faceUVs = [
-                        [u0, v1], [u1, v1], [u1, v0], [u0, v0],
-                    ];
+                    let [u0, v0, u1, v1] = getBlockUV(atlas, blockId);
+                    // Текстура травы: верхняя половина зелёная, нижняя земляная
+                    if (blockId === BLOCKS.GRASS && dy > 0) v1 = v0 + (v1 - v0) * 0.45;
+                    if (blockId === BLOCKS.GRASS && dy < 0) v0 = v0 + (v1 - v0) * 0.75;
 
                     // Вершины грани
                     for (let i = 0; i < 4; i++) {
                         const [cx, cy, cz] = face.corners[i];
                         positions.push(x + cx, y + cy, z + cz);
-                        uvs.push(...faceUVs[i]);
+                        // Горизонталь и вертикаль берутся из угла, чтобы текстура не переворачивалась
+                        const u = dx !== 0 ? cz : cx;
+                        const v = dy !== 0 ? cz : 1 - cy;
+                        uvs.push(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v);
                         
                         // Упрощённое освещение (полный свет)
-                        lights.push(1.0);
+                        lights.push(FACE_SHADE[faceIdx]);
                         blockIds.push(blockId);
                     }
 

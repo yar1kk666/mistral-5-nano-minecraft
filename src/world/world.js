@@ -70,7 +70,7 @@ export class World {
             const dx = chunk.cx - centerCx;
             const dz = chunk.cz - centerCz;
             const dist = Math.sqrt(dx * dx + dz * dz);
-            if (dist > renderDistance + 2) {
+            if (dist > renderDistance + 2 && !chunk.edited) {
                 toUnload.push(key);
             }
         }
@@ -143,7 +143,7 @@ export class World {
 
     getSunAngle() {
         // 0 = восход, PI/2 = полдень, PI = закат
-        return (this.dayTime / 24000) * Math.PI * 2 - Math.PI / 2;
+        return (this.dayTime / 24000) * Math.PI * 2;
     }
 
     serialize() {

@@ -220,9 +220,9 @@ export class Player {
         const sinYaw = Math.sin(this.yaw);
         
         // Forward: (sin(yaw), cos(yaw)) в XZ
-        // Right: (cos(yaw), -sin(yaw)) в XZ
-        let moveX = (sinYaw * input.forward + cosYaw * input.right) * speed * (dt / 1000);
-        let moveZ = (cosYaw * input.forward - sinYaw * input.right) * speed * (dt / 1000);
+        // Right: (-cos(yaw), sin(yaw)) в XZ
+        let moveX = (sinYaw * input.forward - cosYaw * input.right) * speed * (dt / 1000);
+        let moveZ = (cosYaw * input.forward + sinYaw * input.right) * speed * (dt / 1000);
         
         // Нормализация диагонали
         const moveLen = Math.hypot(moveX, moveZ);
@@ -327,22 +327,18 @@ export class Player {
         
         const stepX = Math.sign(dir[0]) || 1;
         const stepY = Math.sign(dir[1]) || 1;
-        const stepZ = Math.sign(dir[1]) || 1;
+        const stepZ = Math.sign(dir[2]) || 1;
         
-        // DDA алгоритм (Amanatides & Woo)
-        const tDeltaX = Math.abs(1 / (dir[0] || 0.00001));
-        const tDeltaY = Math.abs(1 / (dir[1] || 0.00001));
-        const tDeltaZ = Math.abs(1 / (dir[2] || 0.00001));
+        // DDA алгоритм (Amanatides & Woo). По оси с нулевым направлением шагов нет:
+        // деление на ноль давало -Infinity и бесконечный цикл.
+        const firstHit = (cell, start, d) => (d === 0 ? Infinity : ((d > 0 ? cell + 1 : cell) - start) / d);
+        const tDeltaX = dir[0] === 0 ? Infinity : Math.abs(1 / dir[0]);
+        const tDeltaY = dir[1] === 0 ? Infinity : Math.abs(1 / dir[1]);
+        const tDeltaZ = dir[2] === 0 ? Infinity : Math.abs(1 / dir[2]);
         
-        let tMaxX = dir[0] > 0 
-            ? (x + 1 - origin[0]) / dir[0]
-            : (x - origin[0]) / dir[0];
-        let tMaxY = dir[1] > 0 
-            ? (y + 1 - origin[1]) / dir[1]
-            : (y - origin[1]) / dir[1];
-        let tMaxZ = dir[2] > 0 
-            ? (z + 1 - origin[2]) / dir[2]
-            : (z - origin[2]) / dir[2];
+        let tMaxX = firstHit(x, origin[0], dir[0]);
+        let tMaxY = firstHit(y, origin[1], dir[1]);
+        let tMaxZ = firstHit(z, origin[2], dir[2]);
         
         let faceNormal = [0, 0, 0];
         let t = 0;

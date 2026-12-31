@@ -45,22 +45,14 @@ uniform float uDayLight; // 0.0 (ночь) - 1.0 (день)
 
 out vec4 fragColor;
 
-// Гаширование
-float smoothstep(float edge0, float edge1, float x) {
-    float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
-    return t * t * (3.0 - 2.0 * t);
-}
-
 void main() {
     vec4 texColor = texture(uAtlas, vUV);
     
     // Отбрасывание полностью прозрачных пикселей
     if (texColor.a < 0.1) discard;
     
-    // Освещение: комбинируем свет блока и солнечный свет
-    float blockLight = vLight;
-    float skyLight = uDayLight;
-    float totalLight = max(blockLight, skyLight * 0.8 + 0.2);
+    // Освещение: затенение грани, умноженное на солнечный свет
+    float totalLight = vLight * (uDayLight * 0.8 + 0.2);
     
     // Лёгкое затемнение по глубине для объёма
     float depthFade = smoothstep(uFogStart, uFogEnd, distance(vWorldPos, uCameraPos));

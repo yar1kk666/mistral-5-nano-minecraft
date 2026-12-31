@@ -28,7 +28,7 @@ class Game {
         this.pointerLocked = false;
         
         this.lastChunkUpdate = 0;
-        this.chunkUpdateInterval = 200;
+        this.chunkUpdateInterval = 0;
         this.lastSaveTime = 0;
         this.autosaveInterval = 30000; // 30 секунд
         
@@ -279,6 +279,7 @@ class Game {
         } else {
             // Новый мир — спавн на поверхности
             const spawnX = 0, spawnZ = 0;
+            this.world.getOrGenerateChunk(0, 0); // без чанка высота равна нулю
             const spawnY = this.world.getHeight(spawnX, spawnZ) + 2;
             this.player.position = [spawnX + 0.5, Math.max(spawnY, CONFIG.world.seaLevel + 2), spawnZ + 0.5];
             this.player.prevPosition = [...this.player.position];
@@ -298,7 +299,7 @@ class Game {
                     const chunk = new Chunk(chunkData.cx, chunkData.cz, chunkData.dimension);
                     chunk.blocks = new Uint8Array(chunkData.blocks);
                     chunk.loaded = true;
-                    chunk.modified = true;
+                    chunk.edited = true;
                     chunk.rebuildHeightMap();
                     this.world.chunks.set(`${chunkData.dimension},${chunkData.cx},${chunkData.cz}`, chunk);
                 }
@@ -320,6 +321,14 @@ class Game {
             const cz = blockToChunk(z);
             const chunk = this.world.getChunk(cx, cz);
             if (chunk) this.renderer.updateChunkMesh(chunk);
+            // Блок на границе открывает грань в соседнем чанке
+            for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+                const ncx = blockToChunk(x + dx);
+                const ncz = blockToChunk(z + dz);
+                if (ncx === cx && ncz === cz) continue;
+                const neighbor = this.world.getChunk(ncx, ncz);
+                if (neighbor) this.renderer.updateChunkMesh(neighbor);
+            }
         });
         
         this.itemManager.on('pickup', (item) => {
@@ -327,6 +336,8 @@ class Game {
             this.updateHotbar();
         });
         
+        // Меши для чанков, появившихся до подписки на события
+        for (const chunk of this.world.chunks.values()) this.renderer.updateChunkMesh(chunk);
         this.loadInitialChunks();
         
         this.loop = new GameLoop(
@@ -550,16 +561,25 @@ class Game {
         const centerCz = blockToChunk(this.player.position[2]);
         const renderDist = CONFIG.world.renderDistance;
         
-        for (let dx = -renderDist; dx <= renderDist; dx++) {
-            for (let dz = -renderDist; dz <= renderDist; dz++) {
-                const dist = Math.sqrt(dx * dx + dz * dz);
-                if (dist > renderDist) continue;
-                const cx = centerCx + dx;
-                const cz = centerCz + dz;
-                if (!this.world.getChunk(cx, cz)) {
-                    this.world.getOrGenerateChunk(cx, cz);
+        if (!this.chunkOffsets) {
+            this.chunkOffsets = [];
+            for (let dx = -renderDist; dx <= renderDist; dx++) {
+                for (let dz = -renderDist; dz <= renderDist; dz++) {
+                    const dist = Math.hypot(dx, dz);
+                    if (dist <= renderDist) this.chunkOffsets.push([dx, dz, dist]);
                 }
             }
+            this.chunkOffsets.sort((a, b) => a[2] - b[2]);
+        }
+        
+        // Ближние чанки первыми, не дольше нескольких миллисекунд за тик
+        const deadline = performance.now() + 6;
+        for (const [dx, dz] of this.chunkOffsets) {
+            const cx = centerCx + dx;
+            const cz = centerCz + dz;
+            if (this.world.getChunk(cx, cz)) continue;
+            this.world.getOrGenerateChunk(cx, cz);
+            if (performance.now() > deadline) break;
         }
         
         this.world.unloadDistantChunks(centerCx, centerCz, renderDist);
