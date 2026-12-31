@@ -599,7 +599,7 @@ export class MobManager {
         return mob;
     }
 
-    tick(dt, player) {
+    tick(dt, player, itemManager = null) {
         this.spawnTimer += dt / 50;
         
         // Спавн мобов
@@ -621,8 +621,17 @@ export class MobManager {
         for (let i = toRemove.length - 1; i >= 0; i--) {
             const mob = this.mobs[toRemove[i]];
             // Дроп при смерти
-            if (mob.state === 'dead' && mob.health <= 0) {
-                this.dropLoot(mob);
+            if (mob.state === 'dead' && mob.health <= 0 && itemManager) {
+                const drops = mob.getDrops();
+                for (const drop of drops) {
+                    itemManager.spawn(
+                        drop.id,
+                        drop.count,
+                        mob.position[0],
+                        mob.position[1] + 0.5,
+                        mob.position[2]
+                    );
+                }
             }
             this.mobs.splice(toRemove[i], 1);
         }

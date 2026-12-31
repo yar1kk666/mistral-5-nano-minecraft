@@ -5,6 +5,7 @@ import { World } from './world/world.js';
 import { Renderer } from './render/renderer.js';
 import { Player } from './entities/player.js';
 import { ItemEntityManager } from './entities/itemEntity.js';
+import { MobManager } from './entities/mob.js';
 import { saveManager } from './save/save.js';
 import { CHUNK_SIZE } from './world/chunk.js';
 import { randomSeed, blockToChunk } from './core/utils.js';
@@ -19,6 +20,7 @@ class Game {
         this.renderer = null;
         this.loop = null;
         this.itemManager = null;
+        this.mobManager = null;
         this.currentWorldData = null;
         
         this.keys = {};
@@ -256,6 +258,7 @@ class Game {
         this.world.dayTime = worldData.dayTime || 6000;
         this.player = new Player(this.world);
         this.itemManager = new ItemEntityManager(this.world);
+        this.mobManager = new MobManager(this.world);
         
         // Загрузка сохранённого состояния
         if (loadSaved && worldData.player) {
@@ -387,6 +390,11 @@ class Game {
         // Обновление предметов в мире
         if (this.itemManager) {
             this.itemManager.tick(dt, this.player);
+        }
+        
+        // Обновление мобов
+        if (this.mobManager) {
+            this.mobManager.tick(dt, this.player, this.itemManager);
         }
         
         const now = performance.now();
@@ -660,6 +668,7 @@ class Game {
                 `Chunk: ${cx}, ${cz}\n` +
                 `Loaded: ${this.world.chunks.size}\n` +
                 `Items: ${this.itemManager?.entities.length || 0}\n` +
+                `Mobs: ${this.mobManager?.mobs.length || 0}\n` +
                 `Health: ${this.player.health.toFixed(1)}/${this.player.maxHealth}\n` +
                 `Hunger: ${this.player.hunger}\n` +
                 `Level: ${this.player.level} (${this.player.experience} XP)\n` +
