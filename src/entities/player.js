@@ -1,6 +1,7 @@
 // Игрок
 import { CONFIG, BLOCKS } from '../core/config.js';
 import { isSolid } from '../world/blocks.js';
+import { Inventory } from '../items/inventory.js';
 
 const GRAVITY = CONFIG.player.gravity;
 const TERMINAL_VELOCITY = CONFIG.player.terminalVelocity;
@@ -44,7 +45,8 @@ export class Player {
         this.experience = 0;
         this.level = 0;
         
-        // Инвентарь (заглушка)
+        // Инвентарь
+        this.inventory = new Inventory();
         this.selectedSlot = 0;
         
         // Режим игры
