@@ -1,6 +1,25 @@
 // Данные блоков — расширенная версия
 import { BLOCKS, BLOCK_NAMES } from '../core/config.js';
 
+// Базовые свойства блоков
+export const BLOCK_PROPERTIES = {
+    [BLOCKS.AIR]: { name: 'Воздух', solid: false, transparent: true, lightOpacity: 0, hardness: 0, tool: null, drops: [], liquid: false },
+    [BLOCKS.STONE]: { name: 'Камень', solid: true, transparent: false, lightOpacity: 15, hardness: 1.5, tool: 'pickaxe', toolLevel: 1, drops: [{ id: 'cobblestone', count: 1 }], liquid: false },
+    [BLOCKS.GRASS]: { name: 'Трава', solid: true, transparent: false, lightOpacity: 15, hardness: 0.6, tool: 'shovel', toolLevel: 1, drops: [{ id: 'dirt', count: 1 }], liquid: false },
+    [BLOCKS.DIRT]: { name: 'Земля', solid: true, transparent: false, lightOpacity: 15, hardness: 0.5, tool: 'shovel', toolLevel: 1, drops: [{ id: 'dirt', count: 1 }], liquid: false },
+    [BLOCKS.COBBLESTONE]: { name: 'Булыжник', solid: true, transparent: false, lightOpacity: 15, hardness: 2.0, tool: 'pickaxe', toolLevel: 1, drops: [{ id: 'cobblestone', count: 1 }], liquid: false },
+    [BLOCKS.PLANKS]: { name: 'Доски', solid: true, transparent: false, lightOpacity: 15, hardness: 2.0, tool: 'axe', toolLevel: 1, drops: [{ id: 'planks', count: 1 }], liquid: false },
+    [BLOCKS.LOG]: { name: 'Бревно', solid: true, transparent: false, lightOpacity: 15, hardness: 2.0, tool: 'axe', toolLevel: 1, drops: [{ id: 'log', count: 1 }], liquid: false },
+    [BLOCKS.LEAVES]: { name: 'Листва', solid: true, transparent: true, lightOpacity: 1, hardness: 0.2, tool: 'shears', toolLevel: 1, drops: [{ id: 'leaves', count: 1, chance: 0.3 }], liquid: false },
+    [BLOCKS.SAND]: { name: 'Песок', solid: true, transparent: false, lightOpacity: 15, hardness: 0.5, tool: 'shovel', toolLevel: 1, drops: [{ id: 'sand', count: 1 }], liquid: false, falls: true },
+    [BLOCKS.WATER]: { name: 'Вода', solid: false, transparent: true, lightOpacity: 2, hardness: 100, tool: null, drops: [], liquid: true, flowRate: 1 },
+    [BLOCKS.LAVA]: { name: 'Лава', solid: false, transparent: true, lightOpacity: 2, hardness: 100, tool: null, drops: [], liquid: true, flowRate: 1, lightLevel: 15 },
+    [BLOCKS.BEDROCK]: { name: 'Бедрок', solid: true, transparent: false, lightOpacity: 15, hardness: -1, tool: null, drops: [], liquid: false },
+    [BLOCKS.SNOW]: { name: 'Снег', solid: true, transparent: false, lightOpacity: 15, hardness: 0.2, tool: 'shovel', toolLevel: 1, drops: [{ id: 'snowball', count: 1 }], liquid: false },
+    [BLOCKS.ICE]: { name: 'Лёд', solid: true, transparent: true, lightOpacity: 3, hardness: 0.5, tool: 'pickaxe', toolLevel: 1, drops: [], liquid: false },
+    [BLOCKS.CACTUS]: { name: 'Кактус', solid: true, transparent: false, lightOpacity: 15, hardness: 0.4, tool: 'axe', toolLevel: 1, drops: [{ id: 'cactus', count: 1 }], liquid: false },
+};
+
 // Расширенные ID блоков
 export const BLOCK_IDS = {
     ...BLOCKS,
@@ -222,3 +241,20 @@ export function getBlockLight(blockId) {
 export function getBlockNameExtended(blockId) {
     return ALL_BLOCK_NAMES[blockId] || `Блок ${blockId}`;
 }
+
+// Обратная совместимость со старыми именами
+export const isSolid = isSolidBlock;
+export const isTransparent = isTransparentBlock;
+export function getLightOpacity(blockId) {
+    return getBlockProps(blockId).lightOpacity || 15;
+}
+export function getLightLevel(blockId) {
+    return getBlockLight(blockId);
+}
+export function isLiquid(blockId) {
+    return getBlockProps(blockId).liquid || false;
+}
+export function doesFall(blockId) {
+    return getBlockProps(blockId).falls || false;
+}
+export const getBlockName = getBlockNameExtended;
