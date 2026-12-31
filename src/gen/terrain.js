@@ -152,13 +152,13 @@ export class TerrainGenerator {
     }
 
     getOreBlock(oreType) {
-        // Временные ID — будут заменены на настоящие руды в этапе 2
         const oreBlocks = {
-            coal: BLOCKS.STONE, // TODO: coal ore
-            iron: BLOCKS.STONE,
-            gold: BLOCKS.STONE,
-            diamond: BLOCKS.STONE,
-            redstone: BLOCKS.STONE,
+            coal: 16,      // COAL_ORE
+            iron: 15,      // IRON_ORE
+            gold: 14,      // GOLD_ORE
+            diamond: 56,   // DIAMOND_ORE
+            redstone: 73,  // REDSTONE_ORE
+            lapis: 21,     // LAPIS_ORE
         };
         return oreBlocks[oreType] || BLOCKS.STONE;
     }
