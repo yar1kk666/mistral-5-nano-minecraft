@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Aether Voxels</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        
+        <!-- HUD -->
+        <div id="hud" class="hidden">
+            <div id="crosshair"></div>
+            <div id="status-bars">
+                <div id="health-bar" class="status-bar">
+                    <div class="bar-label">♥</div>
+                    <div class="bar-fill"></div>
+                </div>
+                <div id="hunger-bar" class="status-bar">
+                    <div class="bar-label">🍗</div>
+                    <div class="bar-fill"></div>
+                </div>
+                <div id="air-bar" class="status-bar hidden">
+                    <div class="bar-label">💨</div>
+                    <div class="bar-fill"></div>
+                </div>
+            </div>
+            <div id="hotbar"></div>
+            <div id="debug-info" class="hidden"></div>
+        </div>
+
+        <!-- Main Menu -->
+        <div id="main-menu" class="screen">
+            <h1 class="game-title">Aether Voxels</h1>
+            <div class="menu-buttons">
+                <button id="btn-singleplayer">Одиночная игра</button>
+                <button id="btn-settings">Настройки</button>
+                <button id="btn-controls">Управление</button>
+                <button id="btn-about">О игре</button>
+            </div>
+        </div>
+
+        <!-- World Select -->
+        <div id="world-select" class="screen hidden">
+            <h2>Выбор мира</h2>
+            <div id="world-list"></div>
+            <div class="menu-buttons">
+                <button id="btn-create-world">Создать мир</button>
+                <button id="btn-back-menu">Назад</button>
+            </div>
+        </div>
+
+        <!-- Create World -->
+        <div id="create-world" class="screen hidden">
+            <h2>Создание мира</h2>
+            <input type="text" id="world-name" placeholder="Название мира" />
+            <input type="text" id="world-seed" placeholder="Seed (необязательно)" />
+            <div class="menu-buttons">
+                <button id="btn-create-confirm">Создать</button>
+                <button id="btn-create-cancel">Отмена</button>
+            </div>
+        </div>
+
+        <!-- Pause Menu -->
+        <div id="pause-menu" class="screen hidden">
+            <h2>Пауза</h2>
+            <div class="menu-buttons">
+                <button id="btn-resume">Продолжить</button>
+                <button id="btn-save-quit">Сохранить и выйти</button>
+                <button id="btn-pause-settings">Настройки</button>
+            </div>
+        </div>
+
+        <!-- Inventory -->
+        <div id="inventory-screen" class="screen hidden">
+            <h2>Инвентарь</h2>
+            <div id="inventory-grid"></div>
+            <div id="armor-grid"></div>
+            <div id="crafting-grid"></div>
+            <button id="btn-inventory-close">Закрыть</button>
+        </div>
+
+        <!-- Loading Screen -->
+        <div id="loading-screen" class="screen hidden">
+            <h2>Загрузка мира...</h2>
+            <div id="loading-progress">
+                <div id="loading-bar"></div>
+            </div>
+            <div id="loading-text">Инициализация...</div>
+        </div>
+    </div>
+    
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>

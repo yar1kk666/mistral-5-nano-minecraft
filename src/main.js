@@ -1,0 +1,454 @@
+// Aether Voxels — главная точка входа
+import { CONFIG, BLOCKS } from './core/config.js';
+import { GameLoop } from './core/loop.js';
+import { World } from './world/world.js';
+import { Renderer } from './render/renderer.js';
+import { Player } from './entities/player.js';
+import { CHUNK_SIZE } from './world/chunk.js';
+import { randomSeed, blockToChunk } from './core/utils.js';
+
+class Game {
+    constructor() {
+        this.canvas = document.getElementById('game-canvas');
+        this.world = null;
+        this.player = null;
+        this.renderer = null;
+        this.loop = null;
+        
+        this.keys = {};
+        this.mouseDown = { left: false, right: false };
+        this.pointerLocked = false;
+        
+        this.lastChunkUpdate = 0;
+        this.chunkUpdateInterval = 200; // мс
+        
+        this.init();
+    }
+
+    init() {
+        this.setupUI();
+        this.setupInput();
+        
+        // Показ главного меню
+        this.showScreen('main-menu');
+    }
+
+    setupUI() {
+        // Главное меню
+        document.getElementById('btn-singleplayer').addEventListener('click', () => {
+            this.showScreen('world-select');
+            this.loadWorldList();
+        });
+        document.getElementById('btn-back-menu').addEventListener('click', () => {
+            this.showScreen('main-menu');
+        });
+        document.getElementById('btn-create-world').addEventListener('click', () => {
+            this.showScreen('create-world');
+        });
+        document.getElementById('btn-create-cancel').addEventListener('click', () => {
+            this.showScreen('world-select');
+        });
+        document.getElementById('btn-create-confirm').addEventListener('click', () => {
+            this.createWorld();
+        });
+        
+        // Пауза
+        document.getElementById('btn-resume').addEventListener('click', () => {
+            this.resume();
+        });
+        document.getElementById('btn-save-quit').addEventListener('click', () => {
+            this.saveAndQuit();
+        });
+        
+        // Инвентарь
+        document.getElementById('btn-inventory-close').addEventListener('click', () => {
+            this.closeInventory();
+        });
+    }
+
+    setupInput() {
+        // Клавиатура
+        window.addEventListener('keydown', (e) => {
+            this.keys[e.code] = true;
+            
+            if (e.code === 'Escape') {
+                if (this.pointerLocked) {
+                    document.exitPointerLock();
+                } else if (this.world && this.loop?.running) {
+                    this.pause();
+                }
+            }
+            
+            if (e.code === 'KeyE' && this.world && this.loop?.running) {
+                this.toggleInventory();
+            }
+            
+            if (e.code === 'F3') {
+                e.preventDefault();
+                document.getElementById('debug-info').classList.toggle('hidden');
+            }
+            
+            // Быстрые слоты
+            if (e.code.startsWith('Digit')) {
+                const num = parseInt(e.code.replace('Digit', ''));
+                if (num >= 1 && num <= 9) {
+                    this.player.selectedSlot = num - 1;
+                    this.updateHotbar();
+                }
+            }
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            this.keys[e.code] = false;
+        });
+        
+        // Мышь
+        this.canvas.addEventListener('click', () => {
+            if (this.world && !this.pointerLocked && this.loop?.running) {
+                this.canvas.requestPointerLock();
+            }
+        });
+        
+        document.addEventListener('pointerlockchange', () => {
+            this.pointerLocked = document.pointerLockElement === this.canvas;
+            if (!this.pointerLocked && this.world && this.loop?.running && !document.getElementById('inventory-screen').classList.contains('hidden')) {
+                // Инвентарь открыт
+            } else if (!this.pointerLocked && this.world && this.loop?.running) {
+                this.pause();
+            }
+        });
+        
+        document.addEventListener('mousemove', (e) => {
+            if (this.pointerLocked && this.player) {
+                this.player.yaw -= e.movementX * 0.002;
+                this.player.pitch -= e.movementY * 0.002;
+                this.player.pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, this.player.pitch));
+            }
+        });
+        
+        document.addEventListener('mousedown', (e) => {
+            if (!this.pointerLocked) return;
+            if (e.button === 0) this.mouseDown.left = true;
+            if (e.button === 2) this.mouseDown.right = true;
+        });
+        
+        document.addEventListener('mouseup', (e) => {
+            if (e.button === 0) this.mouseDown.left = false;
+            if (e.button === 2) this.mouseDown.right = false;
+        });
+        
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+        
+        // Колесо мыши для быстрых слотов
+        document.addEventListener('wheel', (e) => {
+            if (!this.pointerLocked || !this.player) return;
+            this.player.selectedSlot = (this.player.selectedSlot + (e.deltaY > 0 ? 1 : 8)) % 9;
+            this.updateHotbar();
+        });
+        
+        // Ресайз
+        window.addEventListener('resize', () => {
+            if (this.renderer) this.renderer.resize();
+        });
+    }
+
+    showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+        document.getElementById('hud').classList.add('hidden');
+        if (id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+    }
+
+    hideScreens() {
+        document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+        document.getElementById('hud').classList.remove('hidden');
+    }
+
+    loadWorldList() {
+        // Заглушка — будет IndexedDB в этапе 3
+        const list = document.getElementById('world-list');
+        list.innerHTML = '<div class="world-item"><div class="world-name">Новых миров пока нет</div><div class="world-info">Создайте первый мир</div></div>';
+    }
+
+    createWorld() {
+        const name = document.getElementById('world-name').value || 'Новый мир';
+        const seedInput = document.getElementById('world-seed').value;
+        const seed = seedInput ? parseInt(seedInput) : randomSeed();
+        
+        this.showScreen('loading-screen');
+        document.getElementById('loading-text').textContent = 'Генерация мира...';
+        
+        // Асинхронная загрузка чтобы UI обновился
+        setTimeout(() => this.startWorld(name, seed), 100);
+    }
+
+    startWorld(name, seed) {
+        console.log(`Создание мира "${name}" с seed ${seed}`);
+        
+        this.world = new World(seed, 0);
+        this.player = new Player(this.world);
+        
+        // Спавн игрока на поверхности
+        const spawnX = 0;
+        const spawnZ = 0;
+        const spawnY = this.world.getHeight(spawnX, spawnZ) + 2;
+        this.player.position = [spawnX + 0.5, Math.max(spawnY, CONFIG.world.seaLevel + 2), spawnZ + 0.5];
+        this.player.prevPosition = [...this.player.position];
+        
+        this.renderer = new Renderer(this.canvas, this.world);
+        
+        // Подключение событий мира
+        this.world.on('chunkLoaded', (chunk) => {
+            this.renderer.updateChunkMesh(chunk);
+        });
+        this.world.on('chunkUnloaded', ({ cx, cz }) => {
+            this.renderer.removeChunkMesh(cx, cz);
+        });
+        this.world.on('blockChanged', (x, y, z) => {
+            const cx = blockToChunk(x);
+            const cz = blockToChunk(z);
+            const chunk = this.world.getChunk(cx, cz);
+            if (chunk) this.renderer.updateChunkMesh(chunk);
+        });
+        
+        // Предзагрузка чанков вокруг спавна
+        this.loadInitialChunks();
+        
+        // Запуск игрового цикла
+        this.loop = new GameLoop(
+            (dt) => this.update(dt),
+            (alpha, deltaTime) => this.render(alpha, deltaTime)
+        );
+        
+        this.hideScreens();
+        this.initHotbar();
+        this.updateHotbar();
+        
+        this.loop.start();
+        this.canvas.requestPointerLock();
+        
+        console.log('Мир запущен!');
+    }
+
+    loadInitialChunks() {
+        const centerCx = blockToChunk(this.player.position[0]);
+        const centerCz = blockToChunk(this.player.position[2]);
+        const loadDist = 3; // начальная загрузка
+        
+        for (let dx = -loadDist; dx <= loadDist; dx++) {
+            for (let dz = -loadDist; dz <= loadDist; dz++) {
+                const cx = centerCx + dx;
+                const cz = centerCz + dz;
+                if (!this.world.getChunk(cx, cz)) {
+                    this.world.getOrGenerateChunk(cx, cz);
+                }
+            }
+        }
+    }
+
+    update(dt) {
+        if (!this.world || !this.player) return;
+        
+        // Обновление мира
+        this.world.tick(dt);
+        
+        // Ввод игрока
+        this.player.input = {
+            forward: (this.keys['KeyW'] ? 1 : 0) - (this.keys['KeyS'] ? 1 : 0),
+            right: (this.keys['KeyD'] ? 1 : 0) - (this.keys['KeyA'] ? 1 : 0),
+            jump: this.keys['Space'],
+            sneak: this.keys['ShiftLeft'],
+            sprint: this.keys['ControlLeft'],
+        };
+        
+        // Творческий полёт (double-tap space)
+        if (this.player.gameMode === 'creative' && this.keys['Space'] && !this._spacePressed) {
+            if (this._lastSpaceTime && performance.now() - this._lastSpaceTime < 300) {
+                this.player.flying = !this.player.flying;
+            }
+            this._lastSpaceTime = performance.now();
+        }
+        this._spacePressed = this.keys['Space'];
+        
+        this.player.tick(dt);
+        
+        // Raycast для выбора блока
+        this.player.targetBlock = this.player.raycast(5);
+        
+        // Обработка действий мыши
+        this.handleMouseActions();
+        
+        // Обновление чанков вокруг игрока
+        const now = performance.now();
+        if (now - this.lastChunkUpdate > this.chunkUpdateInterval) {
+            this.lastChunkUpdate = now;
+            this.updateChunksAroundPlayer();
+        }
+        
+        // Обновление HUD
+        this.updateHUD();
+    }
+
+    handleMouseActions() {
+        if (!this.pointerLocked || !this.player.targetBlock) return;
+        
+        const target = this.player.targetBlock;
+        
+        // ЛКМ — разрушить блок
+        if (this.mouseDown.left && !this._leftClicked) {
+            this._leftClicked = true;
+            if (target.block.id !== BLOCKS.BEDROCK) {
+                this.world.setBlock(target.block.x, target.block.y, target.block.z, BLOCKS.AIR);
+            }
+        }
+        if (!this.mouseDown.left) this._leftClicked = false;
+        
+        // ПКМ — поставить блок
+        if (this.mouseDown.right && !this._rightClicked) {
+            this._rightClicked = true;
+            const nx = target.block.x + target.normal[0];
+            const ny = target.block.y + target.normal[1];
+            const nz = target.block.z + target.normal[2];
+            // Проверка что там воздух и не внутри игрока
+            if (this.world.getBlock(nx, ny, nz) === BLOCKS.AIR) {
+                this.world.setBlock(nx, ny, nz, BLOCKS.STONE); // заглушка
+            }
+        }
+        if (!this.mouseDown.right) this._rightClicked = false;
+    }
+
+    updateChunksAroundPlayer() {
+        const centerCx = blockToChunk(this.player.position[0]);
+        const centerCz = blockToChunk(this.player.position[2]);
+        const renderDist = CONFIG.world.renderDistance;
+        
+        // Загрузка новых чанков
+        for (let dx = -renderDist; dx <= renderDist; dx++) {
+            for (let dz = -renderDist; dz <= renderDist; dz++) {
+                const dist = Math.sqrt(dx * dx + dz * dz);
+                if (dist > renderDist) continue;
+                const cx = centerCx + dx;
+                const cz = centerCz + dz;
+                if (!this.world.getChunk(cx, cz)) {
+                    this.world.getOrGenerateChunk(cx, cz);
+                }
+            }
+        }
+        
+        // Выгрузка дальних чанков
+        this.world.unloadDistantChunks(centerCx, centerCz, renderDist);
+    }
+
+    render(alpha, deltaTime) {
+        if (!this.renderer || !this.player) return;
+        
+        const pos = this.player.getInterpolatedPosition(alpha);
+        const eyePos = [pos[0], pos[1] + CONFIG.player.eyeHeight, pos[2]];
+        this.renderer.setCamera(eyePos, this.player.yaw, this.player.pitch);
+        this.renderer.render(alpha, deltaTime);
+    }
+
+    initHotbar() {
+        const hotbar = document.getElementById('hotbar');
+        hotbar.innerHTML = '';
+        for (let i = 0; i < 9; i++) {
+            const slot = document.createElement('div');
+            slot.className = 'hotbar-slot';
+            slot.dataset.slot = i;
+            hotbar.appendChild(slot);
+        }
+    }
+
+    updateHotbar() {
+        const slots = document.querySelectorAll('.hotbar-slot');
+        slots.forEach((slot, i) => {
+            slot.classList.toggle('selected', i === this.player.selectedSlot);
+        });
+    }
+
+    updateHUD() {
+        // Здоровье
+        const healthFill = document.querySelector('#health-bar .bar-fill');
+        if (healthFill) {
+            healthFill.style.setProperty('--fill', `${(this.player.health / this.player.maxHealth) * 100}%`);
+        }
+        
+        // Голод
+        const hungerFill = document.querySelector('#hunger-bar .bar-fill');
+        if (hungerFill) {
+            hungerFill.style.setProperty('--fill', `${(this.player.hunger / CONFIG.player.maxHunger) * 100}%`);
+        }
+        
+        // Воздух
+        const airBar = document.getElementById('air-bar');
+        if (this.player.inWater) {
+            airBar.classList.remove('hidden');
+            const airFill = airBar.querySelector('.bar-fill');
+            airFill.style.setProperty('--fill', `${(this.player.air / CONFIG.player.maxAir) * 100}%`);
+        } else {
+            airBar.classList.add('hidden');
+        }
+        
+        // Отладочная информация
+        const debug = document.getElementById('debug-info');
+        if (!debug.classList.contains('hidden')) {
+            const fps = this.loop?.getFPS() || 0;
+            const pos = this.player.position;
+            const cx = blockToChunk(pos[0]);
+            const cz = blockToChunk(pos[2]);
+            debug.textContent =
+                `Aether Voxels\n` +
+                `FPS: ${fps}\n` +
+                `XYZ: ${pos[0].toFixed(2)} / ${pos[1].toFixed(2)} / ${pos[2].toFixed(2)}\n` +
+                `Chunk: ${cx}, ${cz}\n` +
+                `Loaded: ${this.world.chunks.size}\n` +
+                `Health: ${this.player.health.toFixed(1)}/${this.player.maxHealth}\n` +
+                `Hunger: ${this.player.hunger}\n` +
+                `Time: ${(this.world.dayTime / 1000).toFixed(0)}s`;
+        }
+    }
+
+    pause() {
+        if (this.loop) this.loop.stop();
+        this.showScreen('pause-menu');
+        if (document.pointerLockElement) document.exitPointerLock();
+    }
+
+    resume() {
+        this.hideScreens();
+        if (this.loop) this.loop.start();
+        this.canvas.requestPointerLock();
+    }
+
+    saveAndQuit() {
+        // Сохранение будет в этапе 3
+        console.log('Сохранение...');
+        if (this.loop) this.loop.stop();
+        this.showScreen('main-menu');
+    }
+
+    toggleInventory() {
+        const inv = document.getElementById('inventory-screen');
+        if (inv.classList.contains('hidden')) {
+            inv.classList.remove('hidden');
+            if (document.pointerLockElement) document.exitPointerLock();
+            if (this.loop) this.loop.stop();
+        } else {
+            this.closeInventory();
+        }
+    }
+
+    closeInventory() {
+        document.getElementById('inventory-screen').classList.add('hidden');
+        if (this.loop) this.loop.start();
+        this.canvas.requestPointerLock();
+    }
+}
+
+// Запуск игры при загрузке
+window.addEventListener('DOMContentLoaded', () => {
+    new Game();
+});

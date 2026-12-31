@@ -1,0 +1,353 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    overflow: hidden;
+    user-select: none;
+}
+
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+}
+
+#game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+}
+
+/* Screens */
+.screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 20, 0.95);
+    z-index: 100;
+}
+
+.screen.hidden,
+.hidden {
+    display: none !important;
+}
+
+/* Title */
+.game-title {
+    font-size: 4em;
+    color: #6cf;
+    text-shadow: 0 0 20px #6cf, 0 0 40px #36c;
+    margin-bottom: 40px;
+    letter-spacing: 4px;
+}
+
+h2 {
+    color: #6cf;
+    margin-bottom: 30px;
+    font-size: 2em;
+}
+
+/* Buttons */
+.menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    min-width: 300px;
+}
+
+button {
+    padding: 15px 30px;
+    font-size: 1.2em;
+    background: linear-gradient(135deg, #2a2a4e, #1a1a3e);
+    color: #eee;
+    border: 2px solid #44a;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+button:hover {
+    background: linear-gradient(135deg, #3a3a6e, #2a2a5e);
+    border-color: #6cf;
+    box-shadow: 0 0 15px rgba(100, 200, 255, 0.3);
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+/* Input */
+input[type="text"] {
+    padding: 12px 20px;
+    font-size: 1.1em;
+    background: #1a1a2e;
+    color: #eee;
+    border: 2px solid #44a;
+    border-radius: 6px;
+    margin-bottom: 15px;
+    width: 300px;
+}
+
+input[type="text"]:focus {
+    outline: none;
+    border-color: #6cf;
+}
+
+/* HUD */
+#hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+}
+
+#crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 20px;
+    height: 20px;
+}
+
+#crosshair::before,
+#crosshair::after {
+    content: '';
+    position: absolute;
+    background: rgba(255, 255, 255, 0.8);
+}
+
+#crosshair::before {
+    width: 2px;
+    height: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+#crosshair::after {
+    height: 2px;
+    width: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+/* Status bars */
+#status-bars {
+    position: absolute;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+}
+
+.status-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.bar-label {
+    font-size: 1.5em;
+}
+
+.bar-fill {
+    width: 80px;
+    height: 12px;
+    background: #333;
+    border: 1px solid #555;
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+}
+
+.bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: var(--fill, 100%);
+    background: linear-gradient(90deg, #f44, #f66);
+    transition: width 0.2s;
+}
+
+#hunger-bar .bar-fill::after {
+    background: linear-gradient(90deg, #fa4, #fc6);
+}
+
+#air-bar .bar-fill::after {
+    background: linear-gradient(90deg, #4af, #6cf);
+}
+
+/* Hotbar */
+#hotbar {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 8px;
+}
+
+.hotbar-slot {
+    width: 48px;
+    height: 48px;
+    background: rgba(40, 40, 60, 0.8);
+    border: 2px solid #555;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5em;
+    position: relative;
+}
+
+.hotbar-slot.selected {
+    border-color: #6cf;
+    box-shadow: 0 0 10px #6cf;
+}
+
+.hotbar-slot .slot-count {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-size: 0.7em;
+    color: #fff;
+    text-shadow: 1px 1px 2px #000;
+}
+
+/* Debug info */
+#debug-info {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 10px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.9em;
+    white-space: pre;
+    pointer-events: none;
+}
+
+/* Loading */
+#loading-progress {
+    width: 400px;
+    height: 20px;
+    background: #2a2a4e;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 20px 0;
+}
+
+#loading-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #36c, #6cf);
+    transition: width 0.3s;
+}
+
+#loading-text {
+    color: #888;
+    font-size: 1em;
+}
+
+/* World list */
+#world-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 30px;
+    max-height: 400px;
+    overflow-y: auto;
+    min-width: 400px;
+}
+
+.world-item {
+    padding: 15px 20px;
+    background: #1a1a2e;
+    border: 2px solid #44a;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.world-item:hover {
+    border-color: #6cf;
+    background: #2a2a4e;
+}
+
+.world-item .world-name {
+    font-size: 1.2em;
+    color: #6cf;
+}
+
+.world-item .world-info {
+    font-size: 0.9em;
+    color: #888;
+    margin-top: 5px;
+}
+
+/* Inventory */
+#inventory-screen {
+    background: rgba(10, 10, 20, 0.98);
+}
+
+#inventory-grid,
+#armor-grid,
+#crafting-grid {
+    display: grid;
+    gap: 4px;
+    margin: 20px;
+}
+
+#inventory-grid {
+    grid-template-columns: repeat(9, 48px);
+}
+
+.inv-slot {
+    width: 48px;
+    height: 48px;
+    background: rgba(40, 40, 60, 0.8);
+    border: 2px solid #555;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5em;
+    cursor: pointer;
+    position: relative;
+}
+
+.inv-slot:hover {
+    border-color: #6cf;
+}
+
+.inv-slot .slot-count {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-size: 0.7em;
+    color: #fff;
+    text-shadow: 1px 1px 2px #000;
+}

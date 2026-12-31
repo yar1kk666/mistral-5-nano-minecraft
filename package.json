@@ -1,0 +1,12 @@
+{
+  "name": "aether-voxels",
+  "version": "0.1.0",
+  "description": "Aether Voxels — voxel-игра на выживание в браузере",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node tests/world.test.js"
+  },
+  "keywords": ["voxel", "game", "webgl", "survival"],
+  "license": "UNLICENSED"
+}
